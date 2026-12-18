@@ -4,14 +4,7 @@ from pathlib import Path
 
 import nox
 from laminci import convert_executable_md_files, upload_docs_artifact
-from laminci.nox import (
-    build_docs,
-    install_lamindb,
-    login_testuser1,
-    login_testuser2,
-    run,
-    run_pre_commit,
-)
+from laminci.nox import build_docs, install_lamindb, run, run_pre_commit
 
 nox.options.default_venv_backend = "none"
 
@@ -179,10 +172,6 @@ def install(session, group):
 )
 def build(session, group):
     convert_executable_md_files()
-    # we should likely not login in almost all groups, but let's start with atlases for now
-    if group != "atlases":
-        login_testuser2(session)
-        login_testuser1(session)
     run(session, f"pytest -s ./tests/test_notebooks.py::test_{group}")
 
     # move artifacts into right place
