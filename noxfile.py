@@ -208,4 +208,5 @@ def docs(session):
             path.rename(f"./docs/{path.name}")
     run(session, "lamin init --storage ./docsbuild --modules bionty")
     build_docs(session, strict=True)
+    run(session, "lamin disconnect --here")
     upload_docs_artifact()
