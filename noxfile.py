@@ -65,6 +65,12 @@ SPATIALDATA_CONSTRAINT = "spatialdata==0.8.0"
 # https://github.com/scverse/scanpy/pull/4480
 # scanpy 1.12.5 supports pynndescent 0.7, so that older pin is not required.
 UMAP_CONSTRAINT = "umap-learn>=0.5.12,<0.6"
+# PyTorch 2.16 removed torch.jit.interface. MONAI 1.6 still applies that
+# decorator while importing networks, so `import monai` fails on 2.16:
+# https://github.com/pytorch/pytorch/pull/203621
+# https://github.com/Project-MONAI/MONAI/issues/8632
+# MONAI 1.6 requires torch>=2.8. Drop the upper bound once MONAI imports on 2.16.
+TORCH_CONSTRAINT = "torch>=2.8,<2.16"
 SCANPY_GROUPS = {"templates", "by_datatype_spatial", "by_registry"}
 
 
@@ -120,9 +126,9 @@ def install(session, group):
             run(session, "uv pip install --system pyarrow==21.0.0")
             run(
                 session,
-                f"uv pip install --system pytorch-lightning {SPATIALDATA_CONSTRAINT} "
-                f"{SPATIALDATA_OME_ZARR_CONSTRAINT} spatialdata-plot "
-                "squidpy>=1.6.2 scanpy[leiden] monai",
+                f"uv pip install --system pytorch-lightning {TORCH_CONSTRAINT} "
+                f"{SPATIALDATA_CONSTRAINT} {SPATIALDATA_OME_ZARR_CONSTRAINT} "
+                "spatialdata-plot squidpy>=1.6.2 scanpy[leiden] monai",
             )
         case "atlases":
             extras += "gcp"
@@ -156,6 +162,9 @@ def install(session, group):
     install_lamindb(session, branch=branch, extras=extras)
     if group in SCANPY_GROUPS:
         run(session, f"uv pip install --system {UMAP_CONSTRAINT}")
+    # Re-apply after install_lamindb so a later dependency cannot upgrade torch.
+    if group == "by_datatype_spatial":
+        run(session, f"uv pip install --system {TORCH_CONSTRAINT}")
 
 
 @nox.session
